@@ -9,6 +9,7 @@
 #define MAX_URL_SIZE 512
 
 #define CODE_RESPONSE_OK 200
+#define HAWKBIT_CERT "/etc/ota-agent/hawkbit-ca.pem"
 typedef enum {
     STATUS_NOK = -1, 
     STATUS_OK = 0,

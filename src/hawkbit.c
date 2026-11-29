@@ -115,6 +115,7 @@ RetStatus hawkbit_get(const char *url, const char *token, struct buf *out)
         curl_easy_setopt(h, CURLOPT_HTTPHEADER, headers);
         curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, write_cb);
         curl_easy_setopt(h, CURLOPT_WRITEDATA, out);
+        curl_easy_setopt(h, CURLOPT_CAINFO, HAWKBIT_CERT);
 
         CURLcode result; 
         result = curl_easy_perform(h); 
@@ -287,6 +288,7 @@ RetStatus hawkbit_download(const char *url, const char *token, const char *dest_
             curl_easy_setopt(h, CURLOPT_HTTPHEADER, headers);
             curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, write_file_cb);
             curl_easy_setopt(h, CURLOPT_WRITEDATA, f);
+            curl_easy_setopt(h, CURLOPT_CAINFO, HAWKBIT_CERT);
 
             CURLcode result; 
             result = curl_easy_perform(h); 
@@ -365,6 +367,7 @@ RetStatus hawkbit_send_feedback(const char *url, const char *token, cJSON* json_
             curl_easy_setopt(h, CURLOPT_URL, url);
             curl_easy_setopt(h, CURLOPT_HTTPHEADER, headers);
             curl_easy_setopt(h, CURLOPT_POSTFIELDS, json_str); 
+            curl_easy_setopt(h, CURLOPT_CAINFO, HAWKBIT_CERT);
             CURLcode result; 
             result = curl_easy_perform(h); 
 

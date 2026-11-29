@@ -34,6 +34,10 @@ int main()
             {
                 printf("mark-good failed ! \n"); 
             }
+            else
+            {
+                printf("marked-good \n"); 
+            }
 
         }
     }
