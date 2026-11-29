@@ -233,7 +233,7 @@ int main(int argc, char *argv[])
                 else
                 {
                     printf("controller_id = %s \n", controller_id); 
-                    status = hawkbit_poll(argv[1], argv[2], controller_id, argv[4], &response); 
+                    status = hawkbit_poll(argv[1], argv[2], controller_id, argv[3], &response); 
                     if (status == STATUS_OK)
                     {
                         printf("Poll OK \n"); 
@@ -276,7 +276,7 @@ int main(int argc, char *argv[])
                 break ; 
             case STATE_UPDATE_AVAILABLE: 
                 printf("executing STATE_UPDATE_AVAILABLE \n"); 
-                status = hawkbit_get(href, argv[4], &response2);
+                status = hawkbit_get(href, argv[3], &response2);
                 if (status == STATUS_OK)
                 {
                     printf("hawkbit get OK \n"); 
@@ -300,7 +300,7 @@ int main(int argc, char *argv[])
                 break; 
             case STATE_DOWNLOADING: 
                 printf("executing STATE_DOWNLOADING \n"); 
-                status = hawkbit_download(info.download_url, argv[4], "/data/update.raucb");
+                status = hawkbit_download(info.download_url, argv[3], "/data/update.raucb");
                 if (status == STATUS_OK)
                 {
                     printf("Download OK \n"); 
@@ -317,20 +317,9 @@ int main(int argc, char *argv[])
                         else
                         {
                             printf("extracting action id OK with action_id = %ld \n", action_id); 
-                            // preparing the controller_id
-                            status = get_controller_id(controller_id, sizeof(controller_id)); 
-                            if(status == STATUS_NOK)
-                            {
-                                printf("error while getting the controller_id \n"); 
-                                current_state = STATE_ERROR; 
-                            }
-                            else
-                            {
-                                printf("controller_id = %s \n", controller_id); 
-                                snprintf(feedback_url, sizeof(feedback_url), "%s/%s/controller/v1/%s/deploymentBase/%ld/feedback", argv[1], argv[2], controller_id, action_id);
-                                current_state = STATE_VALIDATING; 
 
-                            }
+                            snprintf(feedback_url, sizeof(feedback_url), "%s/%s/controller/v1/%s/deploymentBase/%ld/feedback", argv[1], argv[2], controller_id, action_id);
+                            current_state = STATE_VALIDATING; 
 
                         }
                         
@@ -368,7 +357,7 @@ int main(int argc, char *argv[])
                         status = hawkbit_build_feedback_json("closed", "failure", &FeedBackObject);
                         if (status == STATUS_OK)
                         {
-                            status = hawkbit_send_feedback(feedback_url, argv[4], FeedBackObject); 
+                            status = hawkbit_send_feedback(feedback_url, argv[3], FeedBackObject); 
                             if (status == STATUS_NOK)
                             {
                                 printf("error sending feedback for sha256 error \n"); 
@@ -422,7 +411,7 @@ int main(int argc, char *argv[])
                         status = hawkbit_build_feedback_json("closed", "success", &FeedBackObject);
                         if(status == STATUS_OK)
                         {
-                            status = hawkbit_send_feedback(feedback_url, argv[4], FeedBackObject); 
+                            status = hawkbit_send_feedback(feedback_url, argv[3], FeedBackObject); 
                             if (status == STATUS_OK)
                             {
                                 printf("sending feedback OK \n"); 
@@ -448,7 +437,7 @@ int main(int argc, char *argv[])
                         if (status == STATUS_OK)
                         {
 
-                            status = hawkbit_send_feedback(feedback_url, argv[4], FeedBackObject); 
+                            status = hawkbit_send_feedback(feedback_url, argv[3], FeedBackObject); 
                             if (status == STATUS_OK)
                             {
                                 printf("sending feedback OK \n"); 
