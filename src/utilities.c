@@ -3,6 +3,8 @@
 #include <openssl/evp.h>
 #include "utilities.h"
 
+#define SERIAL_PATH "/sys/firmware/devicetree/base/serial-number"
+
 void print_hash_binary(const unsigned char *hash, unsigned int hash_len)
 {
     for (unsigned int i = 0; i < hash_len; i++)
@@ -81,4 +83,61 @@ RetStatusUtilities calculate_sha256(const char *file_path, char *sha256_hex)
 
     return Status; 
     
+}
+
+
+RetStatusUtilities get_controller_id(char *out, size_t out_len)
+{
+    RetStatusUtilities Status = STATUS_OK_UTIL;
+    char buffer[CONTROLLER_ID_SIZE];
+    size_t bytes_read = 0;
+
+    FILE *file = fopen(SERIAL_PATH, "r");
+    if (file)
+    {
+        bytes_read = fread(buffer, 1, sizeof(buffer) - 1, file);
+        if (bytes_read > 0)
+        {
+            buffer[bytes_read] = '\0';
+
+            // couper tout caractère de contrôle de fin (\0 déjà présent dans le
+            // fichier, \n/\r sur d'autres plateformes, etc.)
+            size_t len = strlen(buffer);
+            while (len > 0 && (unsigned char)buffer[len - 1] < 0x20)
+            {
+                len--;
+            }
+            buffer[len] = '\0';
+
+            if (len == 0)
+            {
+                printf("serial-number is empty after cleanup \n");
+                Status = STATUS_NOK_UTIL;
+            }
+            else if (len >= out_len)
+            {
+                printf("controller_id buffer too small \n");
+                Status = STATUS_NOK_UTIL;
+            }
+            else
+            {
+                snprintf(out, out_len, "%s", buffer);
+                Status = STATUS_OK_UTIL;
+            }
+        }
+        else
+        {
+            printf("error reading serial-number file \n");
+            Status = STATUS_NOK_UTIL;
+        }
+
+        fclose(file);
+    }
+    else
+    {
+        printf("error opening serial-number file \n");
+        Status = STATUS_NOK_UTIL;
+    }
+
+    return Status;
 }

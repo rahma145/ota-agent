@@ -132,6 +132,7 @@ int main(int argc, char *argv[])
     cJSON* FeedBackObject = NULL; 
     char feedback_url[200]; 
     long action_id = 0; 
+    char controller_id[100]; 
     
     int running = 1; 
 
@@ -222,44 +223,56 @@ int main(int argc, char *argv[])
         {
             case STATE_IDLE : 
                 printf("executing STATE_IDLE \n"); 
-                status = hawkbit_poll(argv[1], argv[2], argv[3], argv[4], &response); 
-                if (status == STATUS_OK)
+                // preparing the controller_id
+                status = get_controller_id(controller_id, sizeof(controller_id)); 
+                if(status == STATUS_NOK)
                 {
-                    printf("Poll OK \n"); 
-                    compteur_poll_NOK = 0;
-                    status = hawkbit_has_update(response.data, href, HREF_LEN);
-                    if (status == STATUS_OK)
-                    {
-                        printf("Update OK \n"); 
-                        compteur_update_NOK = 0; 
-                        current_state = STATE_UPDATE_AVAILABLE; 
-                    }
-                    else
-                    {
-                        printf("Update NOK \n"); 
-                        if (compteur_update_NOK >= 5) current_state = STATE_ERROR; 
-                        else {
-                            compteur_update_NOK++;
-                            memset(response.data, 0,response.len); 
-                            response.len = 0; 
-                            current_state = STATE_IDLE;  
-                            sleep(10);
-                        }
-                    }
-
+                    current_state = STATE_ERROR; 
+                    printf("error while getting the controller id \n"); 
                 }
                 else
                 {
-                    printf("Poll NOK \n"); 
-                    if (compteur_poll_NOK >= 5) current_state = STATE_ERROR; 
-                    else {
-                        compteur_poll_NOK++; 
-                        memset(response.data, 0,response.len); 
-                        response.len = 0; 
-                        current_state = STATE_IDLE; 
-                        sleep(10); 
+                    printf("controller_id = %s \n", controller_id); 
+                    status = hawkbit_poll(argv[1], argv[2], controller_id, argv[4], &response); 
+                    if (status == STATUS_OK)
+                    {
+                        printf("Poll OK \n"); 
+                        compteur_poll_NOK = 0;
+                        status = hawkbit_has_update(response.data, href, HREF_LEN);
+                        if (status == STATUS_OK)
+                        {
+                            printf("Update OK \n"); 
+                            compteur_update_NOK = 0; 
+                            current_state = STATE_UPDATE_AVAILABLE; 
+                        }
+                        else
+                        {
+                            printf("Update NOK \n"); 
+                            if (compteur_update_NOK >= 5) current_state = STATE_ERROR; 
+                            else {
+                                compteur_update_NOK++;
+                                memset(response.data, 0,response.len); 
+                                response.len = 0; 
+                                current_state = STATE_IDLE;  
+                                sleep(10);
+                            }
+                        }
+
+                    }
+                    else
+                    {
+                        printf("Poll NOK \n"); 
+                        if (compteur_poll_NOK >= 5) current_state = STATE_ERROR; 
+                        else {
+                            compteur_poll_NOK++; 
+                            memset(response.data, 0,response.len); 
+                            response.len = 0; 
+                            current_state = STATE_IDLE; 
+                            sleep(10); 
+                        }
                     }
                 }
+
                 break ; 
             case STATE_UPDATE_AVAILABLE: 
                 printf("executing STATE_UPDATE_AVAILABLE \n"); 
@@ -304,8 +317,21 @@ int main(int argc, char *argv[])
                         else
                         {
                             printf("extracting action id OK with action_id = %ld \n", action_id); 
-                            snprintf(feedback_url, sizeof(feedback_url), "%s/%s/controller/v1/%s/deploymentBase/%ld/feedback", argv[1], argv[2], argv[3], action_id);
-                            current_state = STATE_VALIDATING; 
+                            // preparing the controller_id
+                            status = get_controller_id(controller_id, sizeof(controller_id)); 
+                            if(status == STATUS_NOK)
+                            {
+                                printf("error while getting the controller_id \n"); 
+                                current_state = STATE_ERROR; 
+                            }
+                            else
+                            {
+                                printf("controller_id = %s \n", controller_id); 
+                                snprintf(feedback_url, sizeof(feedback_url), "%s/%s/controller/v1/%s/deploymentBase/%ld/feedback", argv[1], argv[2], controller_id, action_id);
+                                current_state = STATE_VALIDATING; 
+
+                            }
+
                         }
                         
                     }

@@ -103,7 +103,7 @@ RetStatus hawkbit_get(const char *url, const char *token, struct buf *out)
     curl_global_init(CURL_GLOBAL_ALL);
     CURL *h = curl_easy_init(); 
 
-    snprintf(auth_header, sizeof(auth_header), "Authorization: TargetToken %s", token); 
+    snprintf(auth_header, sizeof(auth_header), "Authorization: GatewayToken %s", token); 
 
     if (h)
     {
@@ -276,7 +276,7 @@ RetStatus hawkbit_download(const char *url, const char *token, const char *dest_
         curl_global_init(CURL_GLOBAL_ALL);
         CURL *h = curl_easy_init(); 
 
-        snprintf(auth_header, sizeof(auth_header), "Authorization: TargetToken %s", token); 
+        snprintf(auth_header, sizeof(auth_header), "Authorization: GatewayToken %s", token); 
 
         if (h)
         {
@@ -351,7 +351,7 @@ RetStatus hawkbit_send_feedback(const char *url, const char *token, cJSON* json_
     curl_global_init(CURL_GLOBAL_ALL);
     CURL *h = curl_easy_init(); 
 
-    snprintf(auth_header, sizeof(auth_header), "Authorization: TargetToken %s", token); 
+    snprintf(auth_header, sizeof(auth_header), "Authorization: GatewayToken %s", token); 
     snprintf(content_type_header, sizeof(content_type_header), "Content-Type: application/json");
 
     if (h)
