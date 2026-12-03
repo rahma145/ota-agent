@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic trigger for ota-agent
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=ota-agent.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=OTA agent - check for and install updates via hawkBit/RAUC
+After=network-online.target time-sync.target
+Wants=network-online.target time-sync.target
+ConditionPathExists=/etc/ota-agent/ota-agent.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/ota-agent/ota-agent.env
+ExecStart=/usr/bin/ota-agent ${HAWKBIT_BASE_URL} ${HAWKBIT_TENANT} ${HAWKBIT_TOKEN}
