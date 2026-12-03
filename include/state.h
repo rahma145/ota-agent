@@ -8,6 +8,7 @@ typedef enum {
     STATE_VALIDATING, 
     STATE_INSTALLING, 
     STATE_REBOOT_PENDING,
+    STATE_NO_UPDATE,
     STATE_ERROR 
 
 } State; 

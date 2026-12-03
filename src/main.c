@@ -214,7 +214,6 @@ int main(int argc, char *argv[])
     /** STATE MACHINE  **/
 
     int compteur_poll_NOK = 0; 
-    int compteur_update_NOK = 0; 
 
     while(running)
     {
@@ -242,20 +241,12 @@ int main(int argc, char *argv[])
                         if (status == STATUS_OK)
                         {
                             printf("Update OK \n"); 
-                            compteur_update_NOK = 0; 
                             current_state = STATE_UPDATE_AVAILABLE; 
                         }
                         else
                         {
-                            printf("Update NOK \n"); 
-                            if (compteur_update_NOK >= 5) current_state = STATE_ERROR; 
-                            else {
-                                compteur_update_NOK++;
-                                memset(response.data, 0,response.len); 
-                                response.len = 0; 
-                                current_state = STATE_IDLE;  
-                                sleep(10);
-                            }
+                            printf("No update currently \n"); 
+                            current_state = STATE_NO_UPDATE; 
                         }
 
                     }
@@ -484,6 +475,11 @@ int main(int argc, char *argv[])
                 sd_bus_error_free(&error);
                 running = 0; 
                 break; 
+            case STATE_NO_UPDATE:
+                printf("No update available, exiting cleanly \n");
+                status = STATUS_OK;
+                running = 0;
+                break;
             case STATE_ERROR : 
                 printf ("ERROR STATE ! \n"); 
                 running = 0; 
