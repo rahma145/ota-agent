@@ -3,8 +3,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <curl/curl.h>
-#include <signal.h>
 #include <sys/stat.h>
+#include <time.h>
+#include <stdint.h>
 #include "log.h"
 #include "hawkbit.h"
 #include "utilities.h"
@@ -29,13 +30,6 @@ static int on_Completed(sd_bus_message *m, void *userdata, sd_bus_error *err)
     printf("Completed: %d\n", c->result);
     c->done = 1;
     return 0;
-}
-
-static volatile sig_atomic_t cancel_requested = 0;
-
-static void handle_cancel_signal(int sig) {
-    (void)sig;
-    cancel_requested = 1;
 }
 
 static int on_props_changed(sd_bus_message *m, void *userdata, sd_bus_error *ret_error) {
@@ -146,8 +140,6 @@ int main(int argc, char *argv[])
     char controller_id[100]; 
     
     int running = 1; 
-
-    signal(SIGUSR1, handle_cancel_signal);
 
     /*************** DBUS *******************************/
 
@@ -464,41 +456,29 @@ int main(int argc, char *argv[])
                 }
                 break; 
             case STATE_REBOOT_PENDING : 
-                printf("Reboot dans %d secondes. Pour annuler : systemctl kill -s SIGUSR1 ota-agent.service\n", REBOOT_DELAY_SECONDS);
-                sleep(REBOOT_DELAY_SECONDS);
-
-                if (cancel_requested) {
-                    printf("Reboot annulé par signal.\n");
+                {
+                    uint64_t usec = (uint64_t)time(NULL) * 1000000ULL + (uint64_t)REBOOT_DELAY_SECONDS * 1000000ULL;
+                    ret = sd_bus_call_method(bus, "org.freedesktop.login1", "/org/freedesktop/login1",
+                        "org.freedesktop.login1.Manager", "SetWallMessage", NULL, NULL,
+                        "sb", "Mise à jour appliquée, reboot dans 60s. Pour annuler : shutdown -c", 1);
+                    if (ret < 0) {
+                        printf("error while calling SetWallMessage \n");
+                        current_state = STATE_ERROR;
+                        break;
+                    }
+                    
+                    ret = sd_bus_call_method(bus, "org.freedesktop.login1", "/org/freedesktop/login1",
+                                        "org.freedesktop.login1.Manager", "ScheduleShutdown", NULL, NULL,
+                                        "st", "reboot", usec);
+                    if (ret < 0) {
+                        printf("error while calling ScheduleShutdown \n");
+                        current_state = STATE_ERROR;
+                        break;
+                    }
                     status = STATUS_OK;
                     running = 0;
-                    break;
+
                 }
-                else
-                {
-                    sd_bus_error error = SD_BUS_ERROR_NULL;
-
-                    ret = sd_bus_call_method(bus,
-                                            "org.freedesktop.login1",          // destination (service)
-                                            "/org/freedesktop/login1",          // object path
-                                            "org.freedesktop.login1.Manager",   // interface
-                                            "Reboot",                           // method
-                                            &error,                             // pour récupérer l'erreur D-Bus si échec
-                                            NULL,                                // pas besoin de la réponse
-                                            "b", 0);                            // paramètre "interactive" = false
-
-                    if (ret < 0)
-                    {
-                        printf("error while calling Reboot method : %s\n", error.message);
-                    }
-                    else
-                    {
-                        printf("Reboot method called successfully ! \n");
-                    }
-
-                    sd_bus_error_free(&error);
-                    running = 0; 
-                }
-
                 break; 
             case STATE_NO_UPDATE:
                 printf("No update available, exiting cleanly \n");
