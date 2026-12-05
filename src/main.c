@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <curl/curl.h>
+#include <signal.h>
 #include <sys/stat.h>
 #include "log.h"
 #include "hawkbit.h"
@@ -10,6 +11,7 @@
 #include "state.h"
 
 #define HREF_LEN 512
+#define REBOOT_DELAY_SECONDS 60
 
 struct ctx { int done; int result; };
 
@@ -27,6 +29,13 @@ static int on_Completed(sd_bus_message *m, void *userdata, sd_bus_error *err)
     printf("Completed: %d\n", c->result);
     c->done = 1;
     return 0;
+}
+
+static volatile sig_atomic_t cancel_requested = 0;
+
+static void handle_cancel_signal(int sig) {
+    (void)sig;
+    cancel_requested = 1;
 }
 
 static int on_props_changed(sd_bus_message *m, void *userdata, sd_bus_error *ret_error) {
@@ -110,6 +119,8 @@ static int on_props_changed(sd_bus_message *m, void *userdata, sd_bus_error *ret
     return 0;
 }
 
+
+
 int main(int argc, char *argv[])
 {
     struct ctx ctx = {0}; // Initialize the context
@@ -135,6 +146,8 @@ int main(int argc, char *argv[])
     char controller_id[100]; 
     
     int running = 1; 
+
+    signal(SIGUSR1, handle_cancel_signal);
 
     /*************** DBUS *******************************/
 
@@ -451,29 +464,41 @@ int main(int argc, char *argv[])
                 }
                 break; 
             case STATE_REBOOT_PENDING : 
-                printf ("REBOOT PENDING STATE... \n"); 
-                sd_bus_error error = SD_BUS_ERROR_NULL;
+                printf("Reboot dans %d secondes. Pour annuler : systemctl kill -s SIGUSR1 ota-agent.service\n", REBOOT_DELAY_SECONDS);
+                sleep(REBOOT_DELAY_SECONDS);
 
-                ret = sd_bus_call_method(bus,
-                                        "org.freedesktop.login1",          // destination (service)
-                                        "/org/freedesktop/login1",          // object path
-                                        "org.freedesktop.login1.Manager",   // interface
-                                        "Reboot",                           // method
-                                        &error,                             // pour récupérer l'erreur D-Bus si échec
-                                        NULL,                                // pas besoin de la réponse
-                                        "b", 0);                            // paramètre "interactive" = false
-
-                if (ret < 0)
-                {
-                    printf("error while calling Reboot method : %s\n", error.message);
+                if (cancel_requested) {
+                    printf("Reboot annulé par signal.\n");
+                    status = STATUS_OK;
+                    running = 0;
+                    break;
                 }
                 else
                 {
-                    printf("Reboot method called successfully ! \n");
+                    sd_bus_error error = SD_BUS_ERROR_NULL;
+
+                    ret = sd_bus_call_method(bus,
+                                            "org.freedesktop.login1",          // destination (service)
+                                            "/org/freedesktop/login1",          // object path
+                                            "org.freedesktop.login1.Manager",   // interface
+                                            "Reboot",                           // method
+                                            &error,                             // pour récupérer l'erreur D-Bus si échec
+                                            NULL,                                // pas besoin de la réponse
+                                            "b", 0);                            // paramètre "interactive" = false
+
+                    if (ret < 0)
+                    {
+                        printf("error while calling Reboot method : %s\n", error.message);
+                    }
+                    else
+                    {
+                        printf("Reboot method called successfully ! \n");
+                    }
+
+                    sd_bus_error_free(&error);
+                    running = 0; 
                 }
 
-                sd_bus_error_free(&error);
-                running = 0; 
                 break; 
             case STATE_NO_UPDATE:
                 printf("No update available, exiting cleanly \n");
