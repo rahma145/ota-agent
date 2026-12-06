@@ -5,6 +5,8 @@
 
 #define SERIAL_PATH "/sys/firmware/devicetree/base/serial-number"
 
+/* this function could be used for debugging */
+#if 0
 void print_hash_binary(const unsigned char *hash, unsigned int hash_len)
 {
     for (unsigned int i = 0; i < hash_len; i++)
@@ -19,10 +21,11 @@ void print_hash_binary(const unsigned char *hash, unsigned int hash_len)
 
     printf("\n");
 }
+#endif
 
-RetStatusUtilities calculate_sha256(const char *file_path, char *sha256_hex)
+RetStatus calculate_sha256(const char *file_path, char *sha256_hex)
 {
-    RetStatusUtilities Status = STATUS_OK_UTIL; 
+    RetStatus Status = STATUS_OK; 
     EVP_MD_CTX *ctx = NULL;
     char buffer[BUFFER_SIZE]; 
     unsigned char hash[SHA256_SIZE];
@@ -56,29 +59,30 @@ RetStatusUtilities calculate_sha256(const char *file_path, char *sha256_hex)
 
                     sha256_hex[SHA256_HEX_SIZE - 1] = '\0';
 
-                    Status = STATUS_OK_UTIL; 
+                    Status = STATUS_OK; 
                 }
                 else
                 {
-                    Status = STATUS_NOK_UTIL; 
+                    Status = STATUS_NOK; 
                 }
 
 
             }
             else
             {
-                Status = STATUS_NOK_UTIL; 
+                Status = STATUS_NOK; 
             }
-
+            EVP_MD_CTX_free(ctx); 
         }
         else
         {
-            Status = STATUS_NOK_UTIL; 
+            Status = STATUS_NOK; 
         }
+        fclose(file); 
     }
     else
     {
-        Status = STATUS_NOK_UTIL; 
+        Status = STATUS_NOK; 
     }
 
     return Status; 
@@ -86,9 +90,9 @@ RetStatusUtilities calculate_sha256(const char *file_path, char *sha256_hex)
 }
 
 
-RetStatusUtilities get_controller_id(char *out, size_t out_len)
+RetStatus get_controller_id(char *out, size_t out_len)
 {
-    RetStatusUtilities Status = STATUS_OK_UTIL;
+    RetStatus Status = STATUS_OK;
     char buffer[CONTROLLER_ID_SIZE];
     size_t bytes_read = 0;
 
@@ -100,8 +104,6 @@ RetStatusUtilities get_controller_id(char *out, size_t out_len)
         {
             buffer[bytes_read] = '\0';
 
-            // couper tout caractère de contrôle de fin (\0 déjà présent dans le
-            // fichier, \n/\r sur d'autres plateformes, etc.)
             size_t len = strlen(buffer);
             while (len > 0 && (unsigned char)buffer[len - 1] < 0x20)
             {
@@ -112,23 +114,23 @@ RetStatusUtilities get_controller_id(char *out, size_t out_len)
             if (len == 0)
             {
                 printf("serial-number is empty after cleanup \n");
-                Status = STATUS_NOK_UTIL;
+                Status = STATUS_NOK;
             }
             else if (len >= out_len)
             {
                 printf("controller_id buffer too small \n");
-                Status = STATUS_NOK_UTIL;
+                Status = STATUS_NOK;
             }
             else
             {
                 snprintf(out, out_len, "%s", buffer);
-                Status = STATUS_OK_UTIL;
+                Status = STATUS_OK;
             }
         }
         else
         {
             printf("error reading serial-number file \n");
-            Status = STATUS_NOK_UTIL;
+            Status = STATUS_NOK;
         }
 
         fclose(file);
@@ -136,7 +138,7 @@ RetStatusUtilities get_controller_id(char *out, size_t out_len)
     else
     {
         printf("error opening serial-number file \n");
-        Status = STATUS_NOK_UTIL;
+        Status = STATUS_NOK;
     }
 
     return Status;

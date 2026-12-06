@@ -2,9 +2,9 @@
 #define UTILITIES_H
 
 typedef enum {
-    STATUS_NOK_UTIL = -1, 
-    STATUS_OK_UTIL = 0,
-} RetStatusUtilities; 
+    STATUS_NOK = -1, 
+    STATUS_OK = 0,
+} RetStatus; 
 
 
 #define SHA256_SIZE 32
@@ -12,9 +12,9 @@ typedef enum {
 #define BUFFER_SIZE 4096
 #define CONTROLLER_ID_SIZE 64
 
-RetStatusUtilities get_controller_id(char *out, size_t out_len);
+RetStatus get_controller_id(char *out, size_t out_len);
 
-RetStatusUtilities calculate_sha256(const char *file_path, char *sha256_hex); 
+RetStatus calculate_sha256(const char *file_path, char *sha256_hex); 
 
 
 

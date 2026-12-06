@@ -3,7 +3,7 @@
 
 #include <systemd/sd-bus.h>
 
-int print_properry(sd_bus *bus, const char *name, char **RetValue); 
+int print_property(sd_bus *bus, const char *name, char **RetValue); 
 
 
 #endif // RAUC_DBUS_H

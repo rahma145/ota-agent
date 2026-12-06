@@ -186,11 +186,9 @@ RetStatus hawkbit_parse_deployment(char* response, struct artifact_info* info)
                         if(cJSON_IsString(filename))
                         {
                             printf("filename is a string \n"); 
-                            if (info->filename == NULL)
-                            {
-                                printf("filename is NULL \n"); 
-                            }
                             strncpy(info->filename, filename->valuestring, MAX_FILENAME_SIZE - 1); 
+                            info->filename[MAX_FILENAME_SIZE-1] = '\0';
+
                         }
 
                         // sha256
@@ -335,12 +333,14 @@ RetStatus hawkbit_download(const char *url, const char *token, const char *dest_
         curl_easy_cleanup(h); 
         curl_global_cleanup();
 
+        fclose(f); 
+
     }
     else
     {
         Status = STATUS_NOK; 
     }
-    fclose(f); 
+    
 
     return Status;
 }
