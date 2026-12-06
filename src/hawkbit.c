@@ -4,6 +4,26 @@
 
 #define MAX_STR_LEN 256
 
+#define MAX_HEADER_LEN 300
+
+/**
+ * @brief libcurl write callback function to accumulate response data into a buffer.
+ * 
+ * This function is called by libcurl whenever a chunk of data is received from the server.
+ * It dynamically reallocates the target buffer to accommodate the new data, copies the 
+ * received bytes, and ensures the buffer remains null-terminated for safe string handling.
+ * 
+ * @param ptr       Pointer to the data received from the server
+ * @param size      Size of each data element in bytes
+ * @param nmemb     Number of data elements received
+ * @param userdata  Pointer to user-defined data (expected to be a struct buf*)
+ * 
+ * @return size_t   The number of bytes actually handled. If this value differs from 
+ *                  (size * nmemb), libcurl will abort the transfer and return an error.
+ *                  Returns 0 if memory reallocation fails.
+ * 
+ * @see curl_easy_setopt(), CURLOPT_WRITEFUNCTION
+ */
 static size_t write_cb(char *ptr, size_t size, size_t nmemb, void *userdata)
 {
     size_t data_len = nmemb * size ;
@@ -19,6 +39,26 @@ static size_t write_cb(char *ptr, size_t size, size_t nmemb, void *userdata)
     return data_len ; 
 }
 
+
+/**
+ * @brief libcurl write callback function to save response data directly to a file.
+ * 
+ * This function is called by libcurl whenever a chunk of data is received from the server.
+ * Instead of storing the data in memory, it writes the received bytes directly to an 
+ * open file stream using standard I/O operations. This approach is memory-efficient for 
+ * large downloads as it avoids loading the entire file into RAM.
+ * 
+ * @param ptr       Pointer to the data received from the server
+ * @param size      Size of each data element in bytes
+ * @param nmemb     Number of data elements received
+ * @param userdata  Pointer to user-defined data (expected to be a FILE* pointer)
+ * 
+ * @return size_t   The number of bytes actually written to the file. If this value differs 
+ *                  from (size * nmemb), libcurl will abort the transfer and return an error.
+ * 
+ * @see curl_easy_setopt(), CURLOPT_WRITEFUNCTION, fwrite()
+ * 
+ */
 static size_t write_file_cb(char *ptr, size_t size, size_t nmemb, void *userdata)
 {
     FILE *f = userdata; 
@@ -27,7 +67,7 @@ static size_t write_file_cb(char *ptr, size_t size, size_t nmemb, void *userdata
 
 RetStatus hawkbit_poll(const char *base_url, const char *tenant, const char *controller_id, const char *token, struct buf *out)
 {
-    char url[512]; 
+    char url[MAX_URL_SIZE]; 
     RetStatus Status = STATUS_OK; 
 
     snprintf(url, sizeof(url), "%s/%s/controller/v1/%s", base_url, tenant, controller_id);
@@ -38,19 +78,21 @@ RetStatus hawkbit_poll(const char *base_url, const char *tenant, const char *con
 
 RetStatus hawkbit_has_update(const char *json_text, char *href_out, size_t href_len)
 {
-    printf("executing hawkbit_has_update \n"); 
     RetStatus Status = STATUS_OK; 
     cJSON * root = cJSON_Parse(json_text);
     if(root)
     {
+        //root found 
         printf("root found \n"); 
         cJSON *links = cJSON_GetObjectItemCaseSensitive(root, "_links"); 
         if(cJSON_IsObject(links))
         {
+            //links found 
             printf("links found \n"); 
             cJSON *deploymentBase = cJSON_GetObjectItemCaseSensitive(links, "deploymentBase");
             if(cJSON_IsObject(deploymentBase))
             {
+                // deploymentBase found
                 printf ("deploymentBase found \n"); 
                 cJSON *href = cJSON_GetObjectItemCaseSensitive(deploymentBase, "href"); 
                 
@@ -63,30 +105,35 @@ RetStatus hawkbit_has_update(const char *json_text, char *href_out, size_t href_
                     }
                     else
                     {
+                        // wrong arguments 
                         printf("wrong arguments \n"); 
                         Status = STATUS_NOK; 
                     }
                 }
                 else
                 {
+                    //href not string
                     printf("href is not string \n"); 
                     Status = STATUS_NOK; 
                 }
             }
             else
             {
+                //deploymentBase not found
                 printf("object deploymentBase not found \n"); 
                 Status = STATUS_NOK; 
             }
         }
         else
         {
+            // links not found
             printf("object links not found \n"); 
             Status = STATUS_NOK; 
         }
     }
     else
     {
+        // root is NULL
         printf("root is NULL \n"); 
         Status = STATUS_NOK; 
     }
@@ -99,7 +146,7 @@ RetStatus hawkbit_get(const char *url, const char *token, struct buf *out)
 {
 
     RetStatus RetStatus = STATUS_NOK; 
-    char auth_header[300]; 
+    char auth_header[MAX_HEADER_LEN]; 
     curl_global_init(CURL_GLOBAL_ALL);
     CURL *h = curl_easy_init(); 
 
@@ -118,6 +165,7 @@ RetStatus hawkbit_get(const char *url, const char *token, struct buf *out)
         curl_easy_setopt(h, CURLOPT_CAINFO, HAWKBIT_CERT);
 
         CURLcode result; 
+        //executing the get request
         result = curl_easy_perform(h); 
 
         if (result == CURLE_OK)
@@ -130,6 +178,7 @@ RetStatus hawkbit_get(const char *url, const char *token, struct buf *out)
             curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &code); 
             if (code == CODE_RESPONSE_OK)
             {
+                //getting info OK 
                 printf("Getting info OK \n"); 
                 RetStatus = STATUS_OK; 
             }
@@ -273,7 +322,7 @@ RetStatus hawkbit_download(const char *url, const char *token, const char *dest_
     FILE *f = fopen(dest_path, "wb");
     if (f) 
     {
-        char auth_header[300]; 
+        char auth_header[MAX_HEADER_LEN]; 
         curl_global_init(CURL_GLOBAL_ALL);
         CURL *h = curl_easy_init(); 
 
@@ -349,8 +398,8 @@ RetStatus hawkbit_send_feedback(const char *url, const char *token, cJSON* json_
 {
     RetStatus Status = STATUS_OK; 
 
-    char auth_header[300]; 
-    char content_type_header[300]; 
+    char auth_header[MAX_HEADER_LEN]; 
+    char content_type_header[MAX_HEADER_LEN]; 
     curl_global_init(CURL_GLOBAL_ALL);
     CURL *h = curl_easy_init(); 
 
@@ -388,7 +437,7 @@ RetStatus hawkbit_send_feedback(const char *url, const char *token, cJSON* json_
                 }
                 else
                 {
-                    if (code == 200 || code == 204) { Status = STATUS_OK; }
+                    if (code == CODE_RESPONSE_OK || code == CODE_RESPONSE_OK_204) { Status = STATUS_OK; }
                     else { Status = STATUS_NOK; }
                 }
             }

@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <stdint.h>
+#include <unistd.h>
 #include "hawkbit.h"
 #include "utilities.h"
 #include "state.h"
@@ -27,7 +28,6 @@ int main(int argc, char *argv[])
         int ret = 0; 
 
         sd_bus *bus = NULL; 
-        sd_bus_message *message = NULL; 
         char *RetValue = NULL;
 
         struct buf response = {0}; 
@@ -46,7 +46,7 @@ int main(int argc, char *argv[])
         
         int running = 1; 
 
-        /*************** DBUS *******************************/
+        printf ("/*************************************** DBUS Connecting and properties reading ***************************************/ \n"); 
 
 
         //Connexion to the system dbus
@@ -72,7 +72,7 @@ int main(int argc, char *argv[])
         }
         else
         {
-            printf("BootSlot = %s \n", RetValue);
+            printf("==== BootSlot = %s \n ====", RetValue);
         }
 
         /* Read Operation Property */
@@ -85,7 +85,7 @@ int main(int argc, char *argv[])
         }
         else
         {
-            printf("Operation = %s \n", RetValue);
+            printf("==== Operation %s \n ====", RetValue);
         }
 
         /* Read Compatible Property */
@@ -98,7 +98,7 @@ int main(int argc, char *argv[])
         }
         else
         {
-            printf("Compatible = %s \n", RetValue);
+            printf("==== Compatible = %s \n ====", RetValue);
         }
 
         ret = rauc_dbus_watch_install(bus);
@@ -109,7 +109,7 @@ int main(int argc, char *argv[])
             return status;
         }
 
-        /** STATE MACHINE  **/
+        printf("/*************************************** Starting State Machine for update installing ***************************************/ \n");
 
         int compteur_poll_NOK = 0; 
 
@@ -119,7 +119,7 @@ int main(int argc, char *argv[])
             switch(current_state)
             {
                 case STATE_IDLE : 
-                    printf("executing STATE_IDLE \n"); 
+                    printf("==== IDLE ==== \n"); 
                     // preparing the controller_id
                     status = get_controller_id(controller_id, sizeof(controller_id)); 
                     if(status == STATUS_NOK)
@@ -133,12 +133,12 @@ int main(int argc, char *argv[])
                         status = hawkbit_poll(argv[1], argv[2], controller_id, argv[3], &response); 
                         if (status == STATUS_OK)
                         {
-                            printf("Poll OK \n"); 
+                            printf("Polling Server OK \n"); 
                             compteur_poll_NOK = 0;
                             status = hawkbit_has_update(response.data, href, HREF_LEN);
                             if (status == STATUS_OK)
                             {
-                                printf("Update OK \n"); 
+                                printf("Server has new Update \n"); 
                                 current_state = STATE_UPDATE_AVAILABLE; 
                             }
                             else
@@ -150,7 +150,7 @@ int main(int argc, char *argv[])
                         }
                         else
                         {
-                            printf("Poll NOK \n"); 
+                            printf("Polling Server NOK \n"); 
                             if (compteur_poll_NOK >= 5) current_state = STATE_ERROR; 
                             else {
                                 compteur_poll_NOK++; 
@@ -167,11 +167,11 @@ int main(int argc, char *argv[])
 
                     break ; 
                 case STATE_UPDATE_AVAILABLE: 
-                    printf("executing STATE_UPDATE_AVAILABLE \n"); 
+                    printf("==== UPDATE_AVAILABLE ==== \n"); 
                     status = hawkbit_get(href, argv[3], &response2);
                     if (status == STATUS_OK)
                     {
-                        printf("hawkbit get OK \n"); 
+                        printf("Getting Server response OK \n"); 
                         status = hawkbit_parse_deployment(response2.data, &info);
                         if (status == STATUS_OK)
                         {
@@ -186,16 +186,16 @@ int main(int argc, char *argv[])
                     }
                     else
                     {
-                        printf("hawkbit get NOK \n"); 
+                        printf("Getting Server response NOK \n"); 
                         current_state = STATE_ERROR; 
                     }
                     break; 
                 case STATE_DOWNLOADING: 
-                    printf("executing STATE_DOWNLOADING \n"); 
+                    printf("==== DOWNLOADING ==== \n"); 
                     status = hawkbit_download(info.download_url, argv[3], "/data/update.raucb");
                     if (status == STATUS_OK)
                     {
-                        printf("Download OK \n"); 
+                        printf("Downloading the new update OK \n"); 
                         if (stat("/data/update.raucb", &st) == 0 && st.st_size == info.size) {
                             printf("file exist and size OK \n"); 
 
@@ -208,7 +208,7 @@ int main(int argc, char *argv[])
                             }
                             else
                             {
-                                printf("extracting action id OK with action_id = %ld \n", action_id); 
+                                printf("extracting action id OK : action_id = %ld \n", action_id); 
 
                                 snprintf(feedback_url, sizeof(feedback_url), "%s/%s/controller/v1/%s/deploymentBase/%ld/feedback", argv[1], argv[2], controller_id, action_id);
                                 current_state = STATE_VALIDATING; 
@@ -218,24 +218,24 @@ int main(int argc, char *argv[])
                         }
                         else
                         {
-                            printf("file does not exist or size NOK \n"); 
+                            printf("update file does not exist or size NOK \n"); 
                             current_state = STATE_ERROR; 
                         }
                     }
                     else
                     {
-                        printf("Download NOK \n"); 
+                        printf("Downloading the new update NOK \n"); 
                         current_state = STATE_ERROR; 
                     }
                     break; 
                 case STATE_VALIDATING: 
                 {
-                    printf("executing STATE_VALIDATING \n"); 
+                    printf("==== VALIDATING ==== \n"); 
                     char sha256[65]; 
                     status = calculate_sha256("/data/update.raucb", sha256);
                     if (status == STATUS_OK)
                     {
-                        printf("calculating sha256 OK \n"); 
+                        printf("Calculating sha256 OK \n"); 
                         if ((strcmp(sha256, info.sha256)) == 0)
                         {
                             printf("sha256 OK \n"); 
@@ -245,25 +245,25 @@ int main(int argc, char *argv[])
                         {
                             printf("sha256 NOK \n"); 
                             current_state = STATE_ERROR; 
-                            printf("building feedback json with finished = failure \n"); 
+                            printf("Building feedback json with finished = failure \n"); 
                             status = hawkbit_build_feedback_json("closed", "failure", &FeedBackObject);
                             if (status == STATUS_OK)
                             {
                                 status = hawkbit_send_feedback(feedback_url, argv[3], FeedBackObject); 
                                 if (status == STATUS_NOK)
                                 {
-                                    printf("error sending feedback for sha256 error \n"); 
+                                    printf("error while sending feedback for sha256 error \n"); 
                                 }
                             }
                             else
                             {
-                                printf("error building the json object for sha256 feedback \n"); 
+                                printf("error while building the json object for sha256 feedback \n"); 
                             }
                         }
                     }
                     else
                     {
-                        printf("executing sha256 NOK \n"); 
+                        printf("Executing sha256 NOK \n"); 
                         current_state = STATE_ERROR; 
                     }
                     if(FeedBackObject)
@@ -276,7 +276,7 @@ int main(int argc, char *argv[])
                 }
                 case STATE_INSTALLING: 
                     /* Install the bundle */
-                    printf("executing STATE_INSTALLING \n"); 
+                    printf("==== INSTALLING ==== \n"); 
                     ret = rauc_dbus_install_bundle(bus, "/data/update.raucb");
                     if (ret < 0)
                     {
@@ -294,7 +294,7 @@ int main(int argc, char *argv[])
 
                         if(result == 0)
                         {
-                            printf("building feedback json with finished = success \n"); 
+                            printf("Building feedback json with finished = success \n"); 
                             current_state = STATE_REBOOT_PENDING; 
                             status = hawkbit_build_feedback_json("closed", "success", &FeedBackObject);
                             if(status == STATUS_OK)
@@ -302,11 +302,11 @@ int main(int argc, char *argv[])
                                 status = hawkbit_send_feedback(feedback_url, argv[3], FeedBackObject); 
                                 if (status == STATUS_OK)
                                 {
-                                    printf("sending feedback OK \n"); 
+                                    printf("Sending feedback OK \n"); 
                                 }
                                 else
                                 {
-                                    printf("sending feedback NOK \n"); 
+                                    printf("Sending feedback NOK \n"); 
                                 }
                             }
                             else
@@ -317,7 +317,7 @@ int main(int argc, char *argv[])
                         else
                         {
                             current_state = STATE_ERROR; 
-                            printf("building feedback json with finished = failure \n"); 
+                            printf("Building feedback json with finished = failure \n"); 
                             status = hawkbit_build_feedback_json("closed", "failure", &FeedBackObject);
                             if (status == STATUS_OK)
                             {

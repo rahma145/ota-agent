@@ -89,7 +89,6 @@ RetStatus calculate_sha256(const char *file_path, char *sha256_hex)
     
 }
 
-
 RetStatus get_controller_id(char *out, size_t out_len)
 {
     RetStatus Status = STATUS_OK;
