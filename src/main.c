@@ -15,6 +15,8 @@
 
 #define HREF_LEN 512
 #define REBOOT_DELAY_SECONDS 60
+#define MAX_CONTROLLER_ID_LEN 100
+#define MAX_FEEDBACK_URL_LEN 200
 
 
 
@@ -40,9 +42,9 @@ int main(int argc, char *argv[])
         struct artifact_info info = {0}; 
         struct stat st;
         cJSON* FeedBackObject = NULL; 
-        char feedback_url[200]; 
+        char feedback_url[MAX_FEEDBACK_URL_LEN]; 
         long action_id = 0; 
-        char controller_id[100]; 
+        char controller_id[MAX_CONTROLLER_ID_LEN]; 
         
         int running = 1; 
 
@@ -72,7 +74,7 @@ int main(int argc, char *argv[])
         }
         else
         {
-            printf("==== BootSlot = %s \n ====", RetValue);
+            printf("==== BootSlot = %s ==== \n", RetValue);
         }
 
         /* Read Operation Property */
@@ -85,7 +87,7 @@ int main(int argc, char *argv[])
         }
         else
         {
-            printf("==== Operation %s \n ====", RetValue);
+            printf("==== Operation %s ==== \n", RetValue);
         }
 
         /* Read Compatible Property */
@@ -98,7 +100,7 @@ int main(int argc, char *argv[])
         }
         else
         {
-            printf("==== Compatible = %s \n ====", RetValue);
+            printf("==== Compatible = %s ==== \n", RetValue);
         }
 
         ret = rauc_dbus_watch_install(bus);

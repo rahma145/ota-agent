@@ -145,7 +145,7 @@ RetStatus hawkbit_has_update(const char *json_text, char *href_out, size_t href_
 RetStatus hawkbit_get(const char *url, const char *token, struct buf *out)
 {
 
-    RetStatus RetStatus = STATUS_NOK; 
+    RetStatus Status = STATUS_NOK; 
     char auth_header[MAX_HEADER_LEN]; 
     curl_global_init(CURL_GLOBAL_ALL);
     CURL *h = curl_easy_init(); 
@@ -180,31 +180,31 @@ RetStatus hawkbit_get(const char *url, const char *token, struct buf *out)
             {
                 //getting info OK 
                 printf("Getting info OK \n"); 
-                RetStatus = STATUS_OK; 
+                Status = STATUS_OK; 
             }
             else 
             {
                 printf("Getting info NOK \n");
-                RetStatus = STATUS_NOK; 
+                Status = STATUS_NOK; 
             }
         }
         else 
         {
             printf("Executing http request NOK and curl code = %d and url = %s \n", result,url); 
-            RetStatus = STATUS_NOK; 
+            Status = STATUS_NOK; 
         }
         curl_slist_free_all(headers); 
     }
     else
     {
         printf("Creating the handle NOK \n"); 
-        RetStatus = STATUS_NOK; 
+        Status = STATUS_NOK; 
     }
 
     curl_easy_cleanup(h); 
     curl_global_cleanup(); 
         
-    return RetStatus; 
+    return Status; 
 
 }
 RetStatus hawkbit_parse_deployment(char* response, struct artifact_info* info)

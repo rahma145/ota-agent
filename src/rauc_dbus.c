@@ -195,4 +195,5 @@ int rauc_dbus_wait_install_done(sd_bus *bus, int *result)
 
     }
     *result = g_install_ctx.result; 
+    return 0; 
 }
