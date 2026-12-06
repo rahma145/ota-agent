@@ -171,7 +171,10 @@ RetStatus hawkbit_get(const char *url, const char *token, struct buf *out)
         if (result == CURLE_OK)
         {
             printf("\n========== HAWKBIT RESPONSE ==========\n");
-            printf("%s\n", out->data);
+            if(out->data)
+            {
+                printf("%s\n", out->data);
+            }
             printf("======================================\n");
             printf("Executing http request OK \n"); 
             long code = 0; 
