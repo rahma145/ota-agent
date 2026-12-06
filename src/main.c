@@ -15,99 +15,6 @@
 #define HREF_LEN 512
 #define REBOOT_DELAY_SECONDS 60
 
-struct ctx { int done; int result; };
-
-static int on_Completed(sd_bus_message *m, void *userdata, sd_bus_error *err)
-{
-    struct ctx *c = userdata;
-    int r = sd_bus_message_read(m, "i", &c->result);
-    if (r < 0) return r;
-    printf("Completed: %d\n", c->result);
-    c->done = 1;
-    return 0;
-}
-
-static int on_props_changed(sd_bus_message *m, void *userdata, sd_bus_error *ret_error) {
-
-
-    int ret = 0; 
-
-    const char *interface = NULL; 
-    const char *property_name = NULL;
-    int progress_value = 0; 
-    const char *progress_str = NULL;
-    int depth = 0; 
-    sd_bus_message_read(m, "s", &interface);
-    if (strcmp(interface, "de.pengutronix.rauc.Installer") == 0)
-    {
-        printf("Properties changed for interface: %s\n", interface);
-        /* Handle the property change event here */
-
-        // enter the array of changed properties
-        ret = sd_bus_message_enter_container(m, 'a', "{sv}");
-        if (ret < 0) {
-            printf("Failed to enter container: %s\n", strerror(-ret));
-            return ret;
-        }
-        while((ret = sd_bus_message_enter_container(m, 'e', "sv")) > 0){
-
-            // read the property name
-            ret = sd_bus_message_read(m,"s", &property_name);
-            if (ret < 0) {
-                printf("Failed to read property name: %s\n", strerror(-ret));
-                return ret;
-            }
-            if (strcmp(property_name, "Progress") == 0)
-            {
-                // enter the variant container
-                ret = sd_bus_message_enter_container(m, 'v', "(isi)"); 
-                if (ret < 0) {
-                    printf("Failed to enter variant container: %s\n", strerror(-ret));
-                    return ret;
-                }
-                // read the struct values
-                ret = sd_bus_message_read(m, "(isi)", &progress_value, &progress_str, &depth);
-                if (ret < 0) {
-                    printf("Failed to read struct value: %s\n", strerror(-ret));
-                    return ret;
-                }
-                printf("Progress = %d%% (%s)\n", progress_value, progress_str);
-
-                // exit the variant container
-                ret = sd_bus_message_exit_container(m);
-                if (ret < 0) {
-                    printf("Failed to exit variant container: %s\n", strerror(-ret));
-                    return ret;
-                }
-
-            }
-            else
-            {
-                //skip the variant container for other properties
-                ret = sd_bus_message_skip(m, "v");  
-                if (ret < 0) {
-                    printf("Failed to skip variant container: %s\n", strerror(-ret));
-                    return ret;
-                }
-            }
-            //exit the pair container
-            ret = sd_bus_message_exit_container(m);
-            if (ret < 0) {
-                printf("Failed to exit the pair container: %s\n", strerror(-ret));
-                return ret;
-            }
-        }
-        // exit the array container
-        ret = sd_bus_message_exit_container(m);
-        if (ret < 0) {
-            printf("Failed to exit array container: %s\n", strerror(-ret));
-            return ret;
-        }
-    }
-
-    return 0;
-}
-
 
 
 int main(int argc, char *argv[])
@@ -116,7 +23,7 @@ int main(int argc, char *argv[])
     if (argc == 4)
     {
 
-        struct ctx ctx = {0}; // Initialize the context
+        int result = 0;
         int ret = 0; 
 
         sd_bus *bus = NULL; 
@@ -194,30 +101,12 @@ int main(int argc, char *argv[])
             printf("Compatible = %s \n", RetValue);
         }
 
-        /* Match to the signal Completed */
-        ret = sd_bus_match_signal(bus, NULL, "de.pengutronix.rauc", "/", "de.pengutronix.rauc.Installer", "Completed", (void*)on_Completed, &ctx);
+        ret = rauc_dbus_watch_install(bus);
         if (ret < 0)
         {
-            printf("error while matching the signal Completed \n");
-            status = STATUS_NOK; 
-            return status; 
-        }   
-        else
-        {
-            printf("Completed signal matched successfully ! \n");
-        }
-
-        /* Match to the signal PropertiesChanged */
-        ret = sd_bus_match_signal(bus, NULL, "de.pengutronix.rauc", "/", "org.freedesktop.DBus.Properties", "PropertiesChanged", (void*)on_props_changed, NULL);
-        if (ret < 0)
-        {
-            printf("error while matching the signal PropertiesChanged \n");
-            status = STATUS_NOK; 
-            return status; 
-        }
-        else
-        {
-            printf("PropertiesChanged signal matched successfully ! \n");
+            printf("error while setting up the RAUC install watch \n");
+            status = STATUS_NOK;
+            return status;
         }
 
         /** STATE MACHINE  **/
@@ -388,7 +277,7 @@ int main(int argc, char *argv[])
                 case STATE_INSTALLING: 
                     /* Install the bundle */
                     printf("executing STATE_INSTALLING \n"); 
-                    ret = sd_bus_call_method(bus, "de.pengutronix.rauc", "/", "de.pengutronix.rauc.Installer", "InstallBundle", NULL, &message, "sa{sv}", "/data/update.raucb", 0);
+                    ret = rauc_dbus_install_bundle(bus, "/data/update.raucb");
                     if (ret < 0)
                     {
                         printf("error while calling InstallBundle method \n");
@@ -396,19 +285,14 @@ int main(int argc, char *argv[])
                     }
                     else
                     {
-                        printf("InstallBundle method called successfully ! \n");
-                        while(!ctx.done)
+                        ret = rauc_dbus_wait_install_done(bus, &result);
+                        if (ret < 0)
                         {
-                            ret = sd_bus_process(bus, NULL);
-                            if (ret == 0)
-                            {
-                                sd_bus_wait(bus, UINT64_MAX);
-                            }
-                            if (ret < 0) break;
-                            if (ret > 0) continue; 
-
+                            printf("error while waiting for the install to complete \n");
+                            result = 1;  // No information received -> error
                         }
-                        if(ctx.result == 0)
+
+                        if(result == 0)
                         {
                             printf("building feedback json with finished = success \n"); 
                             current_state = STATE_REBOOT_PENDING; 
@@ -424,14 +308,11 @@ int main(int argc, char *argv[])
                                 {
                                     printf("sending feedback NOK \n"); 
                                 }
-
                             }
                             else
                             {
                                 printf("error building the success feedback \n"); 
-                                
                             }
-
                         }
                         else
                         {
@@ -440,7 +321,6 @@ int main(int argc, char *argv[])
                             status = hawkbit_build_feedback_json("closed", "failure", &FeedBackObject);
                             if (status == STATUS_OK)
                             {
-
                                 status = hawkbit_send_feedback(feedback_url, argv[3], FeedBackObject); 
                                 if (status == STATUS_OK)
                                 {
