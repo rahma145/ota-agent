@@ -34,6 +34,7 @@ int print_property(sd_bus *bus, const char *name, char **RetValue) {
  */
 static int on_Completed(sd_bus_message *m, void *userdata, sd_bus_error *err)
 {
+    (void)err;
     struct ctx *c = userdata;
     int r = sd_bus_message_read(m, "i", &c->result);
     if (r < 0) return r;
@@ -63,7 +64,8 @@ static int on_Completed(sd_bus_message *m, void *userdata, sd_bus_error *err)
 
 static int on_props_changed(sd_bus_message *m, void *userdata, sd_bus_error *ret_error) {
 
-
+    (void)userdata;
+    (void)ret_error;
     int ret = 0; 
 
     const char *interface = NULL; 
