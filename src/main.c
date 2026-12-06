@@ -76,6 +76,8 @@ int main(int argc, char *argv[])
         else
         {
             printf("==== BootSlot = %s ==== \n", RetValue);
+            free(RetValue);
+            RetValue = NULL;
         }
 
         /* Read Operation Property */
@@ -90,6 +92,8 @@ int main(int argc, char *argv[])
         else
         {
             printf("==== Operation = %s ==== \n", RetValue);
+            free(RetValue);
+            RetValue = NULL;
         }
 
         /* Read Compatible Property */
@@ -104,6 +108,8 @@ int main(int argc, char *argv[])
         else
         {
             printf("==== Compatible = %s ==== \n", RetValue);
+            free(RetValue);
+            RetValue = NULL;
         }
 
         ret = rauc_dbus_watch_install(bus);
