@@ -1,16 +1,11 @@
-#CC       ?= gcc
-#PKG_CONFIG ?= pkg-config
 
-# --- Bibliothèques ---
+# --- Libraries ---
 LIBS ?= libsystemd libcurl libcjson libcrypto
-# LIBS   ?= libsystemd libcurl libcjson libcrypto
 
 # --- Options ---
-CFLAGS  += -Wall -Wextra -g -Iinclude \
-           $(shell $(PKG_CONFIG) --cflags $(LIBS))
-#LDLIBS  += $(shell $(PKG_CONFIG) --libs $(LIBS))
+CFLAGS  += -Wall -Wextra -g -Iinclude
 
-# --- Fichiers ---
+# --- Files ---
 SRC_AGENT := $(filter-out src/healthcheck.c, $(wildcard src/*.c))
 OBJ_AGENT := $(SRC_AGENT:src/%.c=build/%.o)
 DEP_AGENT := $(OBJ_AGENT:.o=.d)
@@ -26,7 +21,7 @@ DESTDIR ?=
 
 all: agent healthcheck
 
-# --- Règles ---
+# --- Rules ---
 agent: $(BIN_AGENT)
 
 $(BIN_AGENT): $(OBJ_AGENT)
