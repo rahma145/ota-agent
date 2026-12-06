@@ -70,6 +70,7 @@ int main(int argc, char *argv[])
         {
             printf("error while getting BootSlot property \n"); 
             status = STATUS_NOK; 
+            free(RetValue);
             return status; 
         }
         else
@@ -83,11 +84,12 @@ int main(int argc, char *argv[])
         {
             printf("error while getting Operation property \n"); 
             status = STATUS_NOK; 
+            free(RetValue);
             return status; 
         }
         else
         {
-            printf("==== Operation %s ==== \n", RetValue);
+            printf("==== Operation = %s ==== \n", RetValue);
         }
 
         /* Read Compatible Property */
@@ -96,6 +98,7 @@ int main(int argc, char *argv[])
         {
             printf("error while getting Compatible property \n"); 
             status = STATUS_NOK; 
+            free(RetValue);
             return status; 
         }
         else
@@ -390,6 +393,7 @@ int main(int argc, char *argv[])
 
         }
 
+        sd_bus_unref(bus);
     }
     else
     {
