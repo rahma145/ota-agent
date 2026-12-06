@@ -265,7 +265,10 @@ int main(int argc, char *argv[])
                             if (compteur_poll_NOK >= 5) current_state = STATE_ERROR; 
                             else {
                                 compteur_poll_NOK++; 
-                                memset(response.data, 0,response.len); 
+                                if (response.data)
+                                {
+                                    memset(response.data, 0,response.len); 
+                                }
                                 response.len = 0; 
                                 current_state = STATE_IDLE; 
                                 sleep(10); 
@@ -377,6 +380,7 @@ int main(int argc, char *argv[])
                     if(FeedBackObject)
                     {
                         cJSON_Delete(FeedBackObject); 
+                        FeedBackObject = NULL; 
                     }
 
                     break; 
@@ -457,6 +461,7 @@ int main(int argc, char *argv[])
                     if(FeedBackObject)
                     {
                         cJSON_Delete(FeedBackObject); 
+                        FeedBackObject = NULL; 
                     }
                     break; 
                 case STATE_REBOOT_PENDING : 
