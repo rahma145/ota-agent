@@ -19,7 +19,7 @@ int main()
     {
         printf("Connected to the system dbus successfully ! \n"); 
         /* Read BootSlot Property */
-        ret = print_properry(bus, "BootSlot", &RetValue);
+        ret = print_property(bus, "BootSlot", &RetValue);
         if (ret < 0)
         {   //envoyer mark-bad
             printf("error while getting BootSlot property \n"); 

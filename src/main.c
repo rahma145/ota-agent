@@ -110,8 +110,9 @@ static int on_props_changed(sd_bus_message *m, void *userdata, sd_bus_error *ret
 
 
 
-void main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
+    RetStatus status = STATUS_NOK; 
     if (argc == 4)
     {
 
@@ -123,7 +124,6 @@ void main(int argc, char *argv[])
         char *RetValue = NULL;
 
         struct buf response = {0}; 
-        RetStatus status; 
         char href[HREF_LEN]; 
 
         State current_state = STATE_IDLE;
@@ -147,7 +147,8 @@ void main(int argc, char *argv[])
         if (ret < 0)
         {
             printf("error while connecting to the dbus system \n"); 
-            return ret; 
+            status = STATUS_NOK;
+            return status;  
         }
         else
         {
@@ -159,6 +160,8 @@ void main(int argc, char *argv[])
         if (ret < 0)
         {
             printf("error while getting BootSlot property \n"); 
+            status = STATUS_NOK; 
+            return status; 
         }
         else
         {
@@ -170,6 +173,8 @@ void main(int argc, char *argv[])
         if (ret < 0)
         {
             printf("error while getting Operation property \n"); 
+            status = STATUS_NOK; 
+            return status; 
         }
         else
         {
@@ -181,6 +186,8 @@ void main(int argc, char *argv[])
         if (ret < 0)
         {
             printf("error while getting Compatible property \n"); 
+            status = STATUS_NOK; 
+            return status; 
         }
         else
         {
@@ -192,6 +199,8 @@ void main(int argc, char *argv[])
         if (ret < 0)
         {
             printf("error while matching the signal Completed \n");
+            status = STATUS_NOK; 
+            return status; 
         }   
         else
         {
@@ -203,6 +212,8 @@ void main(int argc, char *argv[])
         if (ret < 0)
         {
             printf("error while matching the signal PropertiesChanged \n");
+            status = STATUS_NOK; 
+            return status; 
         }
         else
         {
@@ -468,16 +479,22 @@ void main(int argc, char *argv[])
                             current_state = STATE_ERROR;
                             break;
                         }
+                        /* We deliberately don't force status = STATUS_OK here: if sending the
+                        feedback failed in STATE_INSTALLING, we want this run to surface as
+                        failed, since hawkBit may still consider this deployment active and
+                        re-offer it on the next poll. */
                         running = 0;
 
                     }
                     break; 
                 case STATE_NO_UPDATE:
                     printf("No update available, exiting cleanly \n");
+                    status = STATUS_OK; 
                     running = 0;
                     break;
                 case STATE_ERROR : 
                     printf ("ERROR STATE ! \n"); 
+                    status = STATUS_NOK; 
                     running = 0; 
                     break; 
                 default: 
@@ -490,5 +507,8 @@ void main(int argc, char *argv[])
     else
     {
         printf("Wrong arguments ! \n"); 
+        status = STATUS_NOK; 
     }
+
+    return status; 
 }
