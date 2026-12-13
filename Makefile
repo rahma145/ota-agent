@@ -19,6 +19,17 @@ BIN_HEALTHCHECK := ota-healthcheck
 PREFIX ?= /usr
 DESTDIR ?=
 
+# --- Tests ---
+BIN_TEST := test_hawkbit
+
+test: $(BIN_TEST)
+
+$(BIN_TEST): build/test_hawkbit.o build/hawkbit.o build/utilities.o
+	$(CC) $(LDFLAGS) -o $@ build/test_hawkbit.o build/hawkbit.o build/utilities.o -lcurl -lcjson -lcrypto
+
+build/test_%.o: tests/test_%.c | build
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+
 all: agent healthcheck
 
 # --- Rules ---
@@ -44,8 +55,8 @@ install: $(BIN_AGENT) $(BIN_HEALTHCHECK)
 	install -m 0755 $(BIN_HEALTHCHECK) $(DESTDIR)$(PREFIX)/bin/$(BIN_HEALTHCHECK)
 
 clean:
-	rm -rf build $(BIN_AGENT) $(BIN_HEALTHCHECK)
+	rm -rf build $(BIN_AGENT) $(BIN_HEALTHCHECK) $(BIN_TEST)
 
 -include $(DEP_AGENT) $(DEP_HEALTHCHECK)
 
-.PHONY: all install clean
+.PHONY: all install clean test
