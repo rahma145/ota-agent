@@ -19,6 +19,8 @@ BIN_HEALTHCHECK := ota-healthcheck
 PREFIX ?= /usr
 DESTDIR ?=
 
+.DEFAULT_GOAL := all
+
 # --- Tests ---
 BIN_TEST := test_hawkbit
 
