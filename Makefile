@@ -55,7 +55,9 @@ install: $(BIN_AGENT) $(BIN_HEALTHCHECK)
 	install -m 0755 $(BIN_HEALTHCHECK) $(DESTDIR)$(PREFIX)/bin/$(BIN_HEALTHCHECK)
 
 clean:
-	rm -rf build $(BIN_AGENT) $(BIN_HEALTHCHECK) $(BIN_TEST)
+	rm -rf build $(BIN_AGENT) $(BIN_HEALTHCHECK) 
+clean_test:
+	rm -rf $(BIN_TEST)
 
 -include $(DEP_AGENT) $(DEP_HEALTHCHECK)
 
