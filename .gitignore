@@ -2,4 +2,5 @@
 build/
 ota-agent
 ota-healthcheck
+test_hawkbit
 *.o
