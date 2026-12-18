@@ -5,7 +5,7 @@
 
 #define SERIAL_PATH "/sys/firmware/devicetree/base/serial-number"
 
-/* this function could be used for debugging */
+/* this function can be used for debugging */
 #if 0
 void print_hash_binary(const unsigned char *hash, unsigned int hash_len)
 {
