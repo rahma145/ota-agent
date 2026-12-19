@@ -181,7 +181,12 @@ int main(int argc, char *argv[])
                                         printf("error building the success feedback \n"); 
                                         current_state = STATE_ERROR; 
                                     }
-
+                                    
+                                }
+                                if(FeedBackObject)
+                                {
+                                    cJSON_Delete(FeedBackObject); 
+                                    FeedBackObject = NULL; 
                                 }
                             }
                             else
