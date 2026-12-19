@@ -18,7 +18,12 @@
 #define MAX_CONTROLLER_ID_LEN 100
 #define MAX_FEEDBACK_URL_LEN 200
 
-
+static void buf_reset(struct buf *buffer)
+{
+    free(buffer->data);
+    buffer->data = NULL;
+    buffer->len = 0;
+}
 
 int main(int argc, char *argv[])
 {
@@ -141,6 +146,7 @@ int main(int argc, char *argv[])
                     else
                     {
                         printf("controller_id = %s \n", controller_id); 
+                        buf_reset(&response);
                         status = hawkbit_poll(argv[1], argv[2], controller_id, argv[3], &response); 
                         if (status == STATUS_OK)
                         {
@@ -210,11 +216,6 @@ int main(int argc, char *argv[])
                             if (compteur_poll_NOK >= 5) current_state = STATE_ERROR; 
                             else {
                                 compteur_poll_NOK++; 
-                                if (response.data)
-                                {
-                                    memset(response.data, 0,response.len); 
-                                }
-                                response.len = 0; 
                                 current_state = STATE_IDLE; 
                                 sleep(10); 
                             }
