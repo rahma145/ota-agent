@@ -285,6 +285,8 @@ RetStatus hawkbit_build_feedback_json(const char *execution, const char *finishe
  */
 RetStatus hawkbit_extract_action_id(const char *href, long *action_id);
 
+RetStatus hawkbit_has_cancel(const char *json_text, char *href_out, size_t href_len);
+
 
 
 

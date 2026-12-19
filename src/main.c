@@ -146,18 +146,58 @@ int main(int argc, char *argv[])
                         {
                             printf("Polling Server OK \n"); 
                             compteur_poll_NOK = 0;
-                            status = hawkbit_has_update(response.data, href, HREF_LEN);
+                            status = hawkbit_has_cancel(response.data, href, HREF_LEN); 
                             if (status == STATUS_OK)
                             {
-                                printf("Server has new Update \n"); 
-                                current_state = STATE_UPDATE_AVAILABLE; 
+                                // extract action_id
+                                status = hawkbit_extract_action_id(href, &action_id);
+                                if (status != STATUS_OK)
+                                {
+                                    printf("error extracting the action id ! \n");
+                                    current_state = STATE_ERROR;
+                                }
+                                else
+                                {
+                                    printf("extracting action id OK : action_id = %ld \n", action_id); 
+
+                                    snprintf(feedback_url, sizeof(feedback_url), "%s/%s/controller/v1/%s/cancelAction/%ld/feedback", argv[1], argv[2], controller_id, action_id);
+                                    status = hawkbit_build_feedback_json("closed", "success", &FeedBackObject);
+                                    if(status == STATUS_OK)
+                                    {
+                                        status = hawkbit_send_feedback(feedback_url, argv[3], FeedBackObject); 
+                                        if (status == STATUS_OK)
+                                        {
+                                            printf("Sending feedback OK \n"); 
+                                            current_state = STATE_IDLE; 
+                                        }
+                                        else
+                                        {
+                                            printf("Sending feedback NOK \n"); 
+                                            current_state = STATE_ERROR; 
+                                        }
+                                    }
+                                    else
+                                    {
+                                        printf("error building the success feedback \n"); 
+                                        current_state = STATE_ERROR; 
+                                    }
+
+                                }
                             }
                             else
                             {
-                                printf("No update currently \n"); 
-                                current_state = STATE_NO_UPDATE; 
+                                status = hawkbit_has_update(response.data, href, HREF_LEN);
+                                if (status == STATUS_OK)
+                                {
+                                    printf("Server has new Update \n"); 
+                                    current_state = STATE_UPDATE_AVAILABLE; 
+                                }
+                                else
+                                {
+                                    printf("No update currently \n"); 
+                                    current_state = STATE_NO_UPDATE; 
+                                }
                             }
-
                         }
                         else
                         {

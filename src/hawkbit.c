@@ -522,3 +522,70 @@ RetStatus hawkbit_extract_action_id(const char *href, long *action_id)
         return STATUS_NOK; 
     }
 }
+
+
+RetStatus hawkbit_has_cancel(const char *json_text, char *href_out, size_t href_len)
+{
+    RetStatus Status = STATUS_OK; 
+    cJSON * root = cJSON_Parse(json_text);
+    if(root)
+    {
+        //root found 
+        printf("root found \n"); 
+        cJSON *links = cJSON_GetObjectItemCaseSensitive(root, "_links"); 
+        if(cJSON_IsObject(links))
+        {
+            //links found 
+            printf("links found \n"); 
+            cJSON *cancelAction = cJSON_GetObjectItemCaseSensitive(links, "cancelAction");
+            if(cJSON_IsObject(cancelAction))
+            {
+                // cancelAction found
+                printf ("cancelAction found \n"); 
+                cJSON *href = cJSON_GetObjectItemCaseSensitive(cancelAction, "href"); 
+                
+                if (cJSON_IsString(href) && (href->valuestring))
+                {
+                    if((href_out != NULL) && (href_len != 0))
+                    {
+                        snprintf(href_out, href_len, "%s", href->valuestring);
+                        Status = STATUS_OK; 
+                    }
+                    else
+                    {
+                        // wrong arguments 
+                        printf("wrong arguments \n"); 
+                        Status = STATUS_NOK; 
+                    }
+                }
+                else
+                {
+                    //href not string
+                    printf("href is not string \n"); 
+                    Status = STATUS_NOK; 
+                }
+            }
+            else
+            {
+                //cancelAction not found
+                printf("object cancelAction not found \n"); 
+                Status = STATUS_NOK; 
+            }
+        }
+        else
+        {
+            // links not found
+            printf("object links not found \n"); 
+            Status = STATUS_NOK; 
+        }
+    }
+    else
+    {
+        // root is NULL
+        printf("root is NULL \n"); 
+        Status = STATUS_NOK; 
+    }
+    cJSON_Delete(root);
+    return Status; 
+
+}
